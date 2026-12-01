@@ -26,5 +26,17 @@ Confusion matrix (rows = true, columns = predicted):
 
 **Key finding — domain shift, but not where you'd expect.** The negation traps never flipped good-news notes to negative (zero positive→negative errors). Instead, the tweet-trained model reads understated clinical positivity ("markedly improved", "tolerating oral intake") as *neutral*: all 219 errors are toward neutral, led by 204 of 500 positive notes. Traps also add mild confusion to negative notes (accuracy 0.954 with traps vs 0.977 without).
 
+## Model comparison — binary DistilBERT (SST-2)
+To test whether the negation traps flip good-news notes when a model cannot hedge, [`distilbert/distilbert-base-uncased-finetuned-sst-2-english`](https://huggingface.co/distilbert/distilbert-base-uncased-finetuned-sst-2-english) — binary, pretrained on SST-2 movie-review sentences — was run over the same notes (`notebooks/03_model_comparison.ipynb`). Graded on the 1,000 notes with binary ground truth (500 positive / 500 negative):
+
+| Metric | Twitter RoBERTa (3-class, tweets) | DistilBERT SST-2 (binary, movie reviews) |
+| --- | --- | --- |
+| Accuracy | 0.781 | 0.921 |
+| Positive recall | 0.592 | 0.844 |
+| Negative recall | 0.970 | 0.998 |
+| Positive→negative flips | 0 | **78 of 500** |
+
+**The original hypothesis is confirmed — it was just hidden.** Forced to pick a side, DistilBERT flips 78 of 500 clearly-positive notes to *negative*, at a mean confidence of 0.819 on the wrong answers (0.958 when right) — confidence scores do not flag the mistakes. The 3-class RoBERTa's zero flips were not understanding but hedging into "neutral". DistilBERT also leans dark overall, calling 429 of the 500 truly neutral notes negative (71 positive).
+
 ## Reproduce
-Run `notebooks/01_generate_synthetic_notes.ipynb`, then `notebooks/02_sentiment_evaluation.ipynb` (Databricks serverless; the evaluation notebook installs `torch` and `transformers` itself). Per-note predictions are in `data/sentiment_predictions.csv`.
+Run `notebooks/01_generate_synthetic_notes.ipynb`, then `notebooks/02_sentiment_evaluation.ipynb`, then `notebooks/03_model_comparison.ipynb` (Databricks serverless; each evaluation notebook installs `torch` and `transformers` itself). Per-note predictions: `data/sentiment_predictions.csv` (RoBERTa) and `data/model_comparison.csv` (DistilBERT).
