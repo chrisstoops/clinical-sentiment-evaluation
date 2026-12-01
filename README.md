@@ -36,6 +36,8 @@ To test whether the negation traps flip good-news notes when a model cannot hedg
 | Negative recall | 0.970 | 0.998 |
 | Positive→negative flips | 0 | **78 of 500** |
 
+![Results: where the 500 positive notes landed under each model, and per-class recall for both models](images/results_chart.png)
+
 **The original hypothesis is confirmed — it was just hidden.** Forced to pick a side, DistilBERT flips 78 of 500 clearly-positive notes to *negative*, at a mean confidence of 0.819 on the wrong answers (0.958 when right) — confidence scores do not flag the mistakes. The 3-class RoBERTa's zero flips were not understanding but hedging into "neutral". DistilBERT also leans dark overall, calling 429 of the 500 truly neutral notes negative (71 positive).
 
 ## Reproduce
