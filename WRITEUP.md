@@ -54,6 +54,8 @@ Every error (219 of them) landed on *neutral*: 204 positive notes and 15 negativ
 
 The zero-shot model hedged exactly as before — 45 of the 100 fresh positive notes were called neutral — while the fine-tuned model classified all 300 notes correctly.
 
+![Fine-tune results: fate of the 100 fresh positive notes under each model, and accuracy on all fresh notes vs the negation-trap slice](images/finetune_results_chart.png)
+
 ## 4. Discussion
 
 **Finding 1 — the failure mode is hedging, not confusion.** The tweet-trained 3-class model never fell for the negation traps (zero positive→negative errors). Instead it read understated clinical good news — "markedly improved", "tolerating oral intake" — as *neutral*: 204 of 500 positive notes drifted there. Clinical positivity is quiet and factual, with none of the emotional vocabulary sentiment models learn from tweets and reviews.

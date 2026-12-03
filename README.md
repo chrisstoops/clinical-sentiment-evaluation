@@ -49,6 +49,8 @@ To test whether the negation traps flip good-news notes when a model cannot hedg
 | Macro F1 | 0.822 | **1.000** |
 | Negation-trap notes (n=138) | 0.638 | **1.000** |
 
+![Fine-tune results: fate of the 100 fresh positive notes under each model, and accuracy on all fresh notes vs the negation-trap slice](images/finetune_results_chart.png)
+
 **Key finding — fine-tuning fixes exactly the failure mode zero-shot couldn't.** The zero-shot model hedges exactly as before: 45 of the 100 fresh positive notes are predicted neutral. After fine-tuning on just 1,500 synthetic notes, all 300 fresh predictions are correct — including every one of the 138 negation-trap notes the zero-shot model scored only 0.638 on. The caveat is scope, not honesty: the test set is templated data from the same generator family, so this measures generalization to *new sentences from the same distribution*, not to real clinical text.
 
 ## Reproduce
