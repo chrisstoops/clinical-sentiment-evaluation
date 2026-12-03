@@ -17,6 +17,8 @@ My starting hypothesis: a general-purpose sentiment model would read these clini
 * `cardiffnlp/twitter-roberta-base-sentiment-latest` — 3-class (positive/negative/neutral), pretrained on tweets
 * `distilbert-base-uncased-finetuned-sst-2-english` — binary (positive/negative), pretrained on SST-2 movie-review sentences
 
+**Fine-tune.** A second stage asked the follow-up question: can 1,500 synthetic notes teach the 3-class model this domain? `notebooks/04_fine_tuning_experiment.ipynb` fine-tunes all parameters of the RoBERTa checkpoint on all 1,500 notes (learning rate 2e-5, 3 epochs, batch size 16, ~3 hours on Databricks serverless CPU), then compares it against the unchanged zero-shot checkpoint on a **freshly generated held-out test set**: 300 new notes built from body sentences, dispositions, and negation traps that never appear in the training data. Because a random split would leak templates, every label-bearing sentence in the test set is genuinely unseen — and I checked that directly: zero exact duplicate notes, zero trap phrases shared with training, and only 10 of the 300 test notes share even a single 8-word phrase with the training set (label-neutral scaffolding).
+
 **Evaluation.** Accuracy, per-class precision/recall/F1, and confusion matrices, all computed from scratch in pandas. The two models are compared on the 1,000 notes with binary ground truth (500 positive, 500 negative), since a binary model cannot fairly be graded on neutral notes.
 
 ## 3. Results
@@ -42,6 +44,16 @@ Every error (219 of them) landed on *neutral*: 204 positive notes and 15 negativ
 
 ![Results: where the 500 positive notes landed under each model, and per-class recall for both models](images/results_chart.png)
 
+**Fine-tuned vs zero-shot on the fresh unseen test set (300 notes, 100 per class):**
+
+| Metric | Zero-shot | Fine-tuned |
+| --- | --- | --- |
+| Accuracy | 0.827 | **1.000** |
+| Macro F1 | 0.822 | **1.000** |
+| Negation-trap notes (n=138) | 0.638 | **1.000** |
+
+The zero-shot model hedged exactly as before — 45 of the 100 fresh positive notes were called neutral — while the fine-tuned model classified all 300 notes correctly.
+
 ## 4. Discussion
 
 **Finding 1 — the failure mode is hedging, not confusion.** The tweet-trained 3-class model never fell for the negation traps (zero positive→negative errors). Instead it read understated clinical good news — "markedly improved", "tolerating oral intake" — as *neutral*: 204 of 500 positive notes drifted there. Clinical positivity is quiet and factual, with none of the emotional vocabulary sentiment models learn from tweets and reviews.
@@ -52,14 +64,16 @@ Every error (219 of them) landed on *neutral*: 204 positive notes and 15 negativ
 
 **A bonus observation:** DistilBERT called 429 of the 500 truly neutral notes negative (71 positive). A binary model with a dark lean plus confident mistakes is a risky combination.
 
+**Finding 4 — fine-tuning fixed exactly the failure mode the zero-shot experiments measured.** After training on just 1,500 synthetic notes, the 3-class model stopped hedging entirely: all 300 fresh, never-seen notes were classified correctly, including every one of the 138 negation-trap notes that the zero-shot model scored only 0.638 on. The hedging was not a hard limit of the architecture — it was a domain gap that three epochs of in-domain data closed.
+
 ## 5. Limitations
 
-The dataset is template-generated, so phrasing variety is limited and the language is more regular than real clinical prose; the findings measure behavior on synthetic clinical-style text, not actual clinical documentation. Labels come from construction rather than clinical annotation. The binary model could not be graded on the neutral class. Only zero-shot inference was tested — no fine-tuning, no domain adaptation. And the 15 negative→neutral errors show the expanded negative-sentence pool introduced softer phrasing that grades as neutral.
+The dataset is template-generated, so phrasing variety is limited and the language is more regular than real clinical prose; the findings measure behavior on synthetic clinical-style text, not actual clinical documentation. Labels come from construction rather than clinical annotation. The binary model could not be graded on the neutral class. The fine-tune was evaluated on fresh notes from the same generator family — genuinely unseen sentences, but the same templated distribution — so its perfect score measures in-distribution generalization, not transfer to real clinical text. And the 15 negative→neutral errors show the expanded negative-sentence pool introduced softer phrasing that grades as neutral.
 
 ## 6. Conclusion
 
-The biggest lesson for me: **headline accuracy hides failure modes — the confusion matrix is where the story is.** Two off-the-shelf sentiment models, both "accurate," both fail on clinical notes in ways that would matter in a healthcare setting: one understates good news as neutral, the other confidently calls good news negative. Synthetic data with built-in traps made these failure modes measurable for free, and the whole experiment — data generation, two-model evaluation, comparison — reproduces with three notebooks in this repo.
+The biggest lesson for me: **headline accuracy hides failure modes — the confusion matrix is where the story is.** Two off-the-shelf sentiment models, both "accurate," both fail on clinical notes in ways that would matter in a healthcare setting: one understates good news as neutral, the other confidently calls good news negative. The follow-up showed the other side of the lesson: the failure modes were specific and diagnosable, so a small amount of in-domain training fixed precisely the one it was aimed at. Synthetic data with built-in traps made both halves measurable for free, and the whole arc — data generation, two-model evaluation, fine-tuning on a genuinely-unseen test set — reproduces with four notebooks in this repo.
 
 ## Reproduction
 
-Run in order on Databricks serverless compute: `notebooks/01_generate_synthetic_notes.ipynb` (dataset), `notebooks/02_sentiment_evaluation.ipynb` (RoBERTa), `notebooks/03_model_comparison.ipynb` (DistilBERT + comparison). Per-note predictions: `data/sentiment_predictions.csv` and `data/model_comparison.csv`. An earlier 250-note pilot run (accuracy 0.876) is preserved in git history.
+Run in order on Databricks serverless compute: `notebooks/01_generate_synthetic_notes.ipynb` (dataset), `notebooks/02_sentiment_evaluation.ipynb` (RoBERTa), `notebooks/03_model_comparison.ipynb` (DistilBERT + comparison), `notebooks/04_fine_tuning_experiment.ipynb` (fine-tune + fresh test set; the fine-tune trains on CPU and takes ~3 hours). Per-note predictions: `data/sentiment_predictions.csv`, `data/model_comparison.csv`, and `data/fine_tuning_predictions.csv` (zero-shot vs fine-tuned on the fresh test set, alongside `data/fresh_test_notes.csv`). The fine-tuned model itself is not committed — the ~500 MB weights exceed GitHub's file size limit — so re-running notebook 04 regenerates it. An earlier 250-note pilot run (accuracy 0.876) is preserved in git history.
