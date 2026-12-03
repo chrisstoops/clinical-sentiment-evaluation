@@ -40,5 +40,16 @@ To test whether the negation traps flip good-news notes when a model cannot hedg
 
 **The original hypothesis is confirmed — it was just hidden.** Forced to pick a side, DistilBERT flips 78 of 500 clearly-positive notes to *negative*, at a mean confidence of 0.819 on the wrong answers (0.958 when right) — confidence scores do not flag the mistakes. The 3-class RoBERTa's zero flips were not understanding but hedging into "neutral". DistilBERT also leans dark overall, calling 429 of the 500 truly neutral notes negative (71 positive).
 
+## Fine-tuning on a fresh unseen test set
+[`notebooks/04_fine_tuning_experiment.ipynb`](notebooks/04_fine_tuning_experiment.ipynb) fine-tunes all parameters of the 3-class RoBERTa on all 1,500 notes (learning rate 2e-5, 3 epochs, batch size 16) and then compares it against the unchanged zero-shot checkpoint on a **freshly generated held-out test set**: 300 new notes (100 positive / 100 negative / 100 neutral) assembled from body sentences, dispositions, and negation traps that never appear in the training data, so every label-bearing sentence the model is tested on is genuinely unseen. Leakage checks on the fresh set: zero exact duplicate notes, zero trap phrases shared with training, and only 10 of 300 notes share even a single 8-word phrase (label-neutral scaffolding).
+
+| Metric | Zero-shot | Fine-tuned |
+| --- | --- | --- |
+| Accuracy | 0.827 | **1.000** |
+| Macro F1 | 0.822 | **1.000** |
+| Negation-trap notes (n=138) | 0.638 | **1.000** |
+
+**Key finding — fine-tuning fixes exactly the failure mode zero-shot couldn't.** The zero-shot model hedges exactly as before: 45 of the 100 fresh positive notes are predicted neutral. After fine-tuning on just 1,500 synthetic notes, all 300 fresh predictions are correct — including every one of the 138 negation-trap notes the zero-shot model scored only 0.638 on. The caveat is scope, not honesty: the test set is templated data from the same generator family, so this measures generalization to *new sentences from the same distribution*, not to real clinical text.
+
 ## Reproduce
-Run `notebooks/01_generate_synthetic_notes.ipynb`, then `notebooks/02_sentiment_evaluation.ipynb`, then `notebooks/03_model_comparison.ipynb` (Databricks serverless; each evaluation notebook installs `torch` and `transformers` itself). Per-note predictions: `data/sentiment_predictions.csv` (RoBERTa) and `data/model_comparison.csv` (DistilBERT).
+Run `notebooks/01_generate_synthetic_notes.ipynb`, then `notebooks/02_sentiment_evaluation.ipynb`, then `notebooks/03_model_comparison.ipynb`, then `notebooks/04_fine_tuning_experiment.ipynb` (Databricks serverless; each evaluation notebook installs `torch` and `transformers` itself — the fine-tune trains on CPU and takes ~3 hours). Per-note predictions: `data/sentiment_predictions.csv` (RoBERTa), `data/model_comparison.csv` (DistilBERT), and `data/fine_tuning_predictions.csv` (zero-shot vs fine-tuned on the fresh test set, alongside `data/fresh_test_notes.csv`). The fine-tuned model itself is not committed (the ~500 MB weights exceed GitHub's file size limit); re-running notebook 04 regenerates it.
