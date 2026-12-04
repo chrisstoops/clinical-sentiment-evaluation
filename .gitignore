@@ -1,3 +1,2 @@
-# Fine-tuned model weights are ~500 MB, above GitHub's 100 MB file limit.
-# Keep them in the workspace only; regenerate with notebooks/04_fine_tuning_experiment.
+# Keep locally generated model artifacts out of the repository.
 models/
