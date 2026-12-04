@@ -53,6 +53,8 @@ Confusion matrix (rows = true, columns = predicted):
 | negative | 0 | 485 | 15 |
 | neutral | 0 | 0 | 500 |
 
+![Experiment 1 zero-shot 3-class RoBERTa confusion matrix showing 204 positive notes classified as neutral](images/IMG_0388.jpeg)
+
 **Key finding — domain shift, but not where you'd expect.** The negation traps never flipped good-news notes to negative (zero positive→negative errors). Instead, the tweet-trained model reads understated clinical positivity ("markedly improved", "tolerating oral intake") as *neutral*: 204 of 500 positive notes were classified as neutral. Across the full test set, all 219 errors landed in the neutral class.
 
 Performance was also slightly lower among notes containing negation traps (0.954 accuracy) than among notes without them (0.977).
