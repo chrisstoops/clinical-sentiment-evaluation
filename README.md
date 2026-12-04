@@ -6,8 +6,6 @@ The central question is not simply which model achieves the highest accuracy. It
 
 ![Project infographic comparing zero-shot, binary, and fine-tuned clinical sentiment models](images/IMG_0386.png)
 
-*Project overview: the zero-shot and binary model analysis is documented on `main`; the fine-tuning follow-up shown in the third panel is maintained on the `fine-tuning-experiment` branch.*
-
 ## What "sentiment" means here
 
 In this experiment, sentiment represents the overall clinical meaning conveyed by the synthetic note:
