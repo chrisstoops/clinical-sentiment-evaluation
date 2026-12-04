@@ -2,7 +2,7 @@
 
 This project evaluates how general-purpose sentiment models interpret synthetic clinical notes, with particular attention to clinical negation such as "blood cultures are negative" and "patient denies chest pain."
 
-The central question is not simply which model achieves the highest accuracy. It is whether headline metrics conceal clinically meaningful failure modes, and whether a targeted intervention can address those failures.
+The central question is not simply which model achieves the highest accuracy. It is whether headline metrics conceal clinically meaningful failure modes.
 
 ## What "sentiment" means here
 
@@ -24,17 +24,14 @@ Positive notes deliberately embed clinical negation traps ("blood cultures are n
 
 ### Models evaluated
 
-1. [`cardiffnlp/twitter-roberta-base-sentiment-latest`](https://<scrubbed-url-domain>/cardiffnlp/twitter-roberta-base-sentiment-latest) — a 3-class sentiment model pretrained on tweets, run via the Hugging Face `transformers` pipeline on Databricks serverless compute.
+1. [`cardiffnlp/twitter-roberta-base-sentiment-latest`](https://<scrubbed-url-domain>/cardiffnlp/twitter-roberta-base-sentiment-latest) — a 3-class sentiment model pretrained on tweets, run through the Hugging Face `transformers` pipeline on Databricks serverless compute.
 2. [`distilbert/distilbert-base-uncased-finetuned-sst-2-english`](https://<scrubbed-url-domain>/distilbert/distilbert-base-uncased-finetuned-sst-2-english) — a binary sentiment model pretrained on SST-2 movie-review sentences.
-3. A fine-tuned version of the 3-class RoBERTa model trained on the 1,500 synthetic notes and evaluated on a fresh synthetic test set.
 
 ### Evaluation approach
 
 The project uses accuracy and Macro F1 as headline metrics, then inspects class-level recall, confusion matrices, negation-trap performance, and selected confidence behavior to identify failure modes that aggregate metrics can hide.
 
 ## Experiment 1: Zero-shot 3-class RoBERTa
-
-### Results (1,500 notes)
 
 Overall accuracy **0.854** (1,281/1,500) · Macro F1 **0.850**
 
@@ -58,7 +55,7 @@ Performance was also slightly lower among notes containing negation traps (0.954
 
 ## Experiment 2: Binary DistilBERT (SST-2)
 
-To test whether the negation traps flip good-news notes when a model cannot hedge, the binary DistilBERT model was run over the same notes (`notebooks/03_model_comparison.ipynb`). It was graded on the 1,000 notes with binary ground truth (500 positive / 500 negative):
+To test whether negation traps flip good-news notes when a model cannot hedge, the binary DistilBERT model was run over the same notes (`notebooks/03_model_comparison.ipynb`). It was graded on the 1,000 notes with binary ground truth (500 positive / 500 negative):
 
 | Metric | Twitter RoBERTa (3-class, tweets) | DistilBERT SST-2 (binary, movie reviews) |
 | --- | --- | --- |
@@ -73,54 +70,30 @@ To test whether the negation traps flip good-news notes when a model cannot hedg
 
 The confidence comparison is a useful warning within this experiment: incorrect predictions were not necessarily low-confidence predictions.
 
-## Experiment 3: Fine-tuning on a fresh unseen test set
-
-[`notebooks/04_fine_tuning_experiment.ipynb`](notebooks/04_fine_tuning_experiment.ipynb) fine-tunes all parameters of the 3-class RoBERTa on all 1,500 notes (learning rate 2e-5, 3 epochs, batch size 16) and then compares it against the unchanged zero-shot checkpoint on a **freshly generated held-out test set**: 300 new notes (100 positive / 100 negative / 100 neutral).
-
-The fresh notes are assembled from body sentences, dispositions, and negation traps that never appear in the training data, so every label-bearing sentence the model is tested on is unseen. Leakage checks on the fresh set found zero exact duplicate notes, zero trap phrases shared with training, and only 10 of 300 notes sharing even a single 8-word phrase, all from label-neutral scaffolding.
-
-| Metric | Zero-shot | Fine-tuned |
-| --- | --- | --- |
-| Accuracy | 0.827 | **1.000** |
-| Macro F1 | 0.822 | **1.000** |
-| Negation-trap notes (n=138) | 0.638 | **1.000** |
-
-![Fine-tune results: fate of the 100 fresh positive notes under each model, and accuracy on all fresh notes vs the negation-trap slice](images/finetune_results_chart.png)
-
-**Fine-tuning eliminated the observed failure modes on the fresh, in-distribution synthetic test set.** The unchanged zero-shot model classified 45 of the 100 fresh positive notes as neutral. After fine-tuning on the 1,500 synthetic notes, all 300 fresh predictions were correct, including all 138 negation-trap notes.
-
-The scope matters: this test set contains new sentences, but it comes from the same generator family as the training data. The result therefore measures generalization to new examples from the same controlled synthetic distribution, not performance on real clinical text.
-
 ## What the confusion matrices revealed
-
-The three experiments tell a more useful story together than any single accuracy score:
 
 1. **Headline metrics can hide asymmetric failure.** The zero-shot 3-class model reached 85.4% accuracy while positive recall was only 59.2%.
 2. **Model design changes how failure appears.** With a neutral class available, RoBERTa often hedged positive notes into neutral. When DistilBERT was forced into a binary choice, 78 positive notes were instead classified as negative.
 3. **Confidence alone is not enough.** The binary model assigned substantial confidence to its incorrect positive-to-negative predictions.
-4. **A diagnosed failure can guide an intervention.** Fine-tuning eliminated the observed failures on a fresh synthetic test set constructed from the same generator family.
-5. **Perfect in-distribution performance is not clinical validation.** The next meaningful test is evaluation on appropriately governed, independently annotated real-world data.
 
 ## Limitations
 
 - All notes are synthetic and generated from controlled templates; no real patient data is used.
 - The labels reflect this project's operational definition of clinical sentiment rather than a validated clinical annotation standard.
 - The class distribution is intentionally balanced and may not resemble real clinical-document distributions.
-- The fine-tuning test set contains new label-bearing sentences and no shared negation-trap phrases, but it comes from the same generator family as the training data.
-- The 100% fine-tuned result therefore demonstrates in-distribution generalization within this controlled experiment, not validated performance on real clinical notes.
+- The binary model cannot be fairly evaluated on neutral notes.
+- These results describe zero-shot behavior on controlled synthetic data, not validated performance on real clinical notes.
 - No conclusion should be drawn about clinical deployment, patient care, or model safety without evaluation on appropriately governed, independently annotated real-world data.
 
 ## Reproduce
 
-Run `notebooks/01_generate_synthetic_notes.ipynb`, then `notebooks/02_sentiment_evaluation.ipynb`, then `notebooks/03_model_comparison.ipynb`, then `notebooks/04_fine_tuning_experiment.ipynb`.
+Run `notebooks/01_generate_synthetic_notes.ipynb`, then `notebooks/02_sentiment_evaluation.ipynb`, then `notebooks/03_model_comparison.ipynb`.
 
-The notebooks are designed for Databricks serverless. Each evaluation notebook installs `torch` and `transformers` itself; the fine-tuning experiment trains on CPU and takes approximately 3 hours in the environment used for this project.
+The notebooks are designed for Databricks serverless. Each evaluation notebook installs `torch` and `transformers` itself.
 
 Per-note outputs are included in the repository:
 
 - `data/sentiment_predictions.csv` — zero-shot RoBERTa predictions
 - `data/model_comparison.csv` — RoBERTa vs DistilBERT comparison
-- `data/fresh_test_notes.csv` — fresh synthetic held-out notes
-- `data/fine_tuning_predictions.csv` — zero-shot vs fine-tuned predictions on the fresh test set
 
-The fine-tuned model weights are not committed because the approximately 500 MB model exceeds GitHub's file-size limit. Re-running notebook 04 regenerates the fine-tuned model.
+The fine-tuning follow-up is maintained separately on the `fine-tuning-experiment` branch.
